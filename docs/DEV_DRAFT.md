@@ -18,7 +18,7 @@ I started this project on December 10 for this round. It does not reuse a Novemb
 
 ## Code
 
-Public repository: **PENDING creation**. Setup, source, tests and data-handling instructions are ready in the isolated Quiet Current directory.
+Public repository: [moh831-x/quiet-current-presage](https://github.com/moh831-x/quiet-current-presage). It includes setup, source, tests, a recording script and data-handling instructions.
 
 The desktop app uses Electron and the pinned official SmartSpectra Node SDK 3.5.0. Node 24 is recommended. After installation, run npm test and npm start. A separate practice preview uses node scripts/serve.mjs, without camera access. A participant supplies their own Presage developer key in a password field or process environment. The key is never committed or intentionally logged.
 
@@ -30,7 +30,7 @@ The live gate requires accepted camera validation, stable samples, increasing ti
 
 Stop clears app measurements and destroys the SDK session. Closing, hiding, minimizing, leaving the view and a two-minute limit also stop it. Offline tests exercise cancellation races and ensure callbacks arriving after Stop cannot reopen the scene.
 
-Actual device performance, capture lifecycle and live video remain pending verification. Fake providers and synthetic protobuf fixtures test the integration contract; they do not establish that a person has been measured.
+All 11 offline tests pass, including the installed SDK's real protobuf codec. Native Electron practice controls and the refusal to start without consent were checked. Actual camera performance, capture lifecycle and live video remain pending verification. Fake providers and synthetic protobuf fixtures do not establish that a person has been measured.
 
 ## Prize Categories
 

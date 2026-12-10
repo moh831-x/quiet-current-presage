@@ -2,7 +2,7 @@
 
 New work started December 10, 2026 for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09). A small Electron artwork whose water and reeds follow a live camera-measured chest-breathing trace. No target rate, score, diagnosis or treatment claim.
 
-**Submission status: pending.** Real camera consent, an authenticated live SDK run, a public repository and a genuine demo video are required before submission. Practice controls and unit tests are not live Presage evidence. The earlier Sentry project is unrelated and unchanged.
+**Submission status: pending.** Real camera consent, an authenticated live SDK run and a genuine demo video are required before submission. [Public source](https://github.com/moh831-x/quiet-current-presage) is prepared separately. Practice controls and unit tests are not live Presage evidence. The earlier Sentry project is unrelated and unchanged.
 
 ## Run
 
