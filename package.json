@@ -1,0 +1,23 @@
+{
+  "name": "quiet-current-presage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A consent-first waterscape driven by a live Presage chest-breathing trace.",
+  "type": "module",
+  "main": "desktop/main.mjs",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "electron .",
+    "preview": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@smartspectra/node-sdk": "3.5.0"
+  },
+  "devDependencies": {
+    "electron": "45.7.0"
+  }
+}
