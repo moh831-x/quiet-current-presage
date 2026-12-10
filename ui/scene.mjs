@@ -61,7 +61,7 @@ export class Waterscape {
     if (this.recording) {
       c.fillStyle = '#102c2cd9'; c.fillRect(24, h - 95, 960, 60);
       c.fillStyle = '#f4e8ce'; c.font = '19px Arial'; c.fillText('Quiet Current / Presage SmartSpectra 3.5.0', 42, h - 69);
-      c.font = '14px Arial'; c.fillText(`Real camera session · ${this.state.phase} · ${this.state.sampleCount} accepted samples · no camera image or audio`, 42, h - 47);
+      c.font = '14px Arial'; c.fillText(`${live ? 'Camera session' : 'Session ended'} · ${this.state.phase} · ${this.state.sampleCount} accepted samples · no camera image or audio`, 42, h - 47);
     }
     requestAnimationFrame(() => this.draw());
   }

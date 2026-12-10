@@ -2,7 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const root = new URL('../ui/', import.meta.url);
-const types = { 'index.html': 'text/html', 'style.css': 'text/css', 'app.mjs': 'text/javascript', 'scene.mjs': 'text/javascript', 'icon.svg': 'image/svg+xml' };
+const types = { 'index.html': 'text/html', 'style.css': 'text/css', 'app.mjs': 'text/javascript', 'scene.mjs': 'text/javascript', 'capture.mjs': 'text/javascript', 'icon.svg': 'image/svg+xml' };
 const server = http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   const name = path === '/' ? 'index.html' : path.slice(1);

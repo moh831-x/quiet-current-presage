@@ -1,8 +1,10 @@
 import { Waterscape } from './scene.mjs';
+import { SceneCapture } from './capture.mjs';
 const $ = id => document.getElementById(id);
 const bridge = window.quietCurrent;
 const scene = new Waterscape($('landscape'));
-let state = { mode: 'practice', phase: 'stopped', value: .5, sampleCount: 0 }, recorder, chunks = [], recordTimer;
+let state = { mode: 'practice', phase: 'stopped', value: .5, sampleCount: 0 };
+let recordingBusy = false, finishRecording = () => {};
 const names = { lagoon: ['01', 'Evening lagoon'], dawn: ['02', 'First light'], moon: ['03', 'Moon garden'] };
 const errors = { key_required: 'Add a Presage key for this session.', camera_denied: 'Camera access was denied. Practice remains available.',
   consent_required: 'Confirm camera consent first.', sdk_start_failed: 'The SDK could not start. Check your key, available credits and camera setup.',
@@ -22,9 +24,9 @@ function render(next) {
   $('practice-tide').disabled = live;
   $('live-button').hidden = live;
   $('stop-button').hidden = !live;
-  $('record-button').disabled = !ready || !bridge || !!recorder;
+  $('record-button').disabled = !ready || !bridge || recordingBusy;
   $('art-caption').textContent = live ? (ready ? 'The water is following the measured movement.' : next.message) : 'Move the practice tide to explore.';
-  if (!live && recorder) finishRecording();
+  if (recordingBusy && (!ready || next.recordingInterrupted)) finishRecording('signal_interrupted');
 }
 function practice() {
   const value = Number($('practice-tide').value) / 100;
@@ -50,13 +52,24 @@ $('live-button').addEventListener('click', async () => {
   const caps = await bridge.capabilities();
   $('api-key').disabled = caps.apiKeyConfigured;
   $('api-key').value = '';
+  $('setup-status').textContent = caps.setup?.localDependenciesReady
+    ? 'Desktop packages are ready. Camera access, authentication and available free credits still need a live check.'
+    : 'Desktop setup needs attention. Run npm run check-setup before starting a camera session.';
   $('key-hint').textContent = caps.apiKeyConfigured ? 'A key is configured in the app environment.' : 'Kept only in session memory. Never saved.';
   $('camera-consent').checked = false; $('start-message').textContent = '';
   $('consent-dialog').showModal();
 });
+$('open-portal').addEventListener('click', async () => {
+  try {
+    if (!(await bridge?.openPortal())?.ok) $('start-message').textContent = 'Open physiology.presagetech.com in your browser to get a developer key.';
+  } catch { $('start-message').textContent = 'Open physiology.presagetech.com in your browser to get a developer key.'; }
+});
 $('consent-dialog').addEventListener('close', () => { $('api-key').value = ''; $('camera-consent').checked = false; });
 $('confirm-start').addEventListener('click', async () => {
   if (!$('camera-consent').checked) { $('start-message').textContent = errors.consent_required; return; }
+  if (!$('api-key').disabled && !$('api-key').value.trim()) {
+    $('start-message').textContent = errors.key_required; $('api-key').focus(); return;
+  }
   $('confirm-start').disabled = true;
   const options = { consent: true, apiKey: $('api-key').value };
   $('api-key').value = '';
@@ -74,30 +87,15 @@ bridge?.onState(next => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) void bridge?.stop(); });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && state.mode === 'live') { void bridge?.stop(); finishRecording(); }
+  if (event.key === 'Escape' && state.mode === 'live') { finishRecording('signal_interrupted'); void bridge?.stop(); }
 });
 function toast(text) { $('record-status').hidden = false; $('record-status').textContent = text; }
-async function finishRecording() {
-  if (recorder?.state === 'recording') recorder.stop();
-}
-$('record-button').addEventListener('click', () => {
-  if (!bridge || state.mode !== 'live' || state.phase !== 'live' || recorder) return;
-  const mimeType = 'video/webm;codecs=vp9';
-  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported(mimeType)) { toast('Scene recording is unavailable on this device.'); return; }
-  scene.recording = true; chunks = [];
-  const stream = $('landscape').captureStream(24);
-  recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 2_500_000 });
-  recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-  recorder.onstop = async () => {
-    clearTimeout(recordTimer); stream.getTracks().forEach(track => track.stop()); scene.recording = false;
-    const video = new Blob(chunks, { type: mimeType }); chunks = []; recorder = null;
-    try { const result = await bridge.saveVideo(new Uint8Array(await video.arrayBuffer())); toast(result.ok ? 'Scene saved locally. Nothing was uploaded.' : 'Scene was not saved. Nothing was uploaded.'); }
-    catch { toast('Scene could not be saved. Nothing was uploaded.'); }
-    render(state);
-  };
-  recorder.onerror = () => { finishRecording(); toast('Recording stopped. Nothing was uploaded.'); };
-  recorder.start(1000); $('record-button').disabled = true;
-  toast('Recording the drawn scene for 30 seconds. No camera image or audio.');
-  recordTimer = setTimeout(finishRecording, 30_000);
+const capture = new SceneCapture({
+  bridge, ready: () => !!bridge && state.mode === 'live' && state.phase === 'live',
+  captureStream: () => $('landscape').captureStream(24), MediaRecorder: window.MediaRecorder,
+  onBusy: busy => { recordingBusy = busy; render(state); },
+  onRecording: active => { scene.recording = active; }, notify: toast
 });
+finishRecording = reason => capture.interrupt(reason);
+$('record-button').addEventListener('click', () => { void capture.start(); });
 practice();

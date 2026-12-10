@@ -30,7 +30,9 @@ The live gate requires accepted camera validation, stable samples, increasing ti
 
 Stop clears app measurements and destroys the SDK session. Closing, hiding, minimizing, leaving the view and a two-minute limit also stop it. Offline tests exercise cancellation races and ensure callbacks arriving after Stop cannot reopen the scene.
 
-All 11 offline tests pass, including the installed SDK's real protobuf codec. Native Electron practice controls and the refusal to start without consent were checked. Actual camera performance, capture lifecycle and live video remain pending verification. Fake providers and synthetic protobuf fixtures do not establish that a person has been measured.
+All 22 offline tests pass, including the installed SDK's real protobuf codec, recording cancellation/error cleanup and video-summary integrity. Native Electron practice controls, setup guidance and the refusal to start without consent were checked. Actual camera performance, capture lifecycle and live video remain pending verification. Fake providers and synthetic protobuf fixtures do not establish that a person has been measured.
+
+A local setup check reads package metadata without loading the SDK or starting a session. The camera stops before export. A recording folder contains the scene-only WebM and a summary of measured elapsed intervals, accepted-sample counts and status, bound by a SHA-256 digest. Signal interruptions are retained as incomplete status. The summary contains no raw signal or identity and is not proof of a camera run; the actual live footage still needs review.
 
 ## Prize Categories
 

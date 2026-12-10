@@ -10,6 +10,7 @@ Node 22.12+ (24 recommended), macOS Apple Silicon, supported Linux or Windows. T
 
 ```sh
 npm ci
+npm run check-setup
 npm test
 npm start
 ```
@@ -22,6 +23,8 @@ node scripts/serve.mjs
 ```
 
 For a live session, obtain your own developer key from https://physiology.presagetech.com, start the desktop app, select Use live breathing, review the consent dialog and enter the key in its password field. The key is kept in process memory for the session, not saved. Alternatively supply `PRESAGE_API_KEY` using your secret manager/process environment. Never commit or record a key or place it in command history. Do not upgrade to a paid plan automatically.
+
+The setup dialog includes a button to open the developer portal. `npm run check-setup` reads package metadata and checks for the pinned native library file; it never imports the SDK, opens the camera, authenticates, downloads anything or prints a credential. A successful setup check establishes that the local dependencies are present. Camera operation, authentication and free-credit availability remain unchecked until a consented live session.
 
 The desktop asks for macOS camera permission only after consent. Keep your shoulders/chest in view and breathe normally; initial stable samples may take time. The scene remains held until accepted validation, stable measurements and a varying calibration window arrive. If support, authentication, credit availability or camera permission prevents a session, report that limitation instead of using practice footage as evidence.
 
@@ -39,11 +42,25 @@ The scene uses a bounded 20-second/600-sample window, rejects unstable, stale, i
 - Camera images, raw traces and rates are not sent to the renderer, stored or logged by this app. Its bounded measurement buffer stays in main-process memory and is cleared on Stop. JS garbage collection and the native SDK govern actual memory reclamation.
 - The SDK uses authenticated services whose server records and retention Presage controls. Disabling telemetry does not disable authentication. See the vendor policy; no undocumented fixed retention period is claimed.
 - The API key stays in main-process/session memory after starting. It is cleared from the password field and is never intentionally saved or logged.
-- Record scene captures only the drawn canvas, live SDK status and accepted-sample counts for 30 seconds. It includes no camera picture, raw trace, rate or audio. A local Save dialog writes a private WebM file. No upload happens. Sharing that derived artwork publicly requires a deliberate choice by the participant.
+- Record scene captures only the drawn canvas, live SDK status and accepted-sample counts for 30 seconds. It includes no camera picture, raw trace, rate or audio. Lost/unstable input stops the clip and marks its summary interrupted. Recorder failures discard the clip, release capture tracks and stop the camera session.
+- Export stops the camera before showing a Save dialog. Choose a **new folder** inside the ignored `recordings/` directory. The app writes `scene.webm` and `summary.json` with private permissions; it refuses to replace an existing folder. Nothing is uploaded. Sharing derived artwork publicly requires a deliberate choice by the participant.
+- The summary contains a random recording ID, SDK version, status, counts, elapsed intervals and the video's size/SHA-256. It contains no key, signal value, raw packet, camera image, account information or file path. Deleting the local folder removes both exported files; public copies have their host's retention policy.
+
+## Check a local recording
+
+After a real session and export:
+
+```sh
+npm run check-demo -- recordings/your-new-recording-folder
+```
+
+The checker rejects offline-test summaries, incomplete recordings and changed/truncated video files. It never uploads files or prints their contents. An integrity pass **does not prove camera provenance, validate video duration or approve submission**. Replay the actual video, verify the real input and shutdown, and obtain public-sharing approval. [Live run notes](docs/LIVE_RUN_TEMPLATE.md) keep those observations separate from offline tests.
+
+`observedWindowMs` measures the monotonic main-process interval between the recording gate and export request. `liveMs`/`heldMs` describe observed input status during that interval; they are not clinical measurements or frame-accurate video duration. Accepted-sample counts are increases during this window. A gap over 1.8 seconds, a counter reset, a short run or any observed signal interruption prevents completed status. The default source for offline recording tests is `offline-test`.
 
 ## Verification and evidence
 
-`npm test` runs deterministic offline tests with synthetic sample objects and fake providers. Tests cover consent, stable/fresh input, quality holds, bounded retention, stop/error/timer cleanup, late callbacks, cancellation races and SDK privacy options. They are tests, not contest measurements.
+`npm test` runs 22 deterministic offline tests with synthetic sample objects and fake providers. Tests cover consent, stable/fresh input, quality holds, bounded retention, stop/error/timer cleanup, late callbacks, cancellation races, SDK privacy options, recording failures and private export integrity. They are tests, not contest measurements.
 
 Real session results and recording remain pending. Nothing in the source asserts that a native SDK authentication or camera run has succeeded until it is observed.
 
