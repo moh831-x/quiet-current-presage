@@ -6,7 +6,7 @@ New work started December 10, 2026 for the [Presage SmartSpectra SDK Challenge: 
 
 ## Run
 
-Node 20+ (24 recommended), macOS Apple Silicon, supported Linux or Windows. The native SDK 3.5.0 comes from official npm packages. It downloads its native runtimes; no LLM is used.
+Node 22.12+ (24 recommended), macOS Apple Silicon, supported Linux or Windows. The native SDK 3.5.0 comes from official npm packages. It downloads its native runtimes; no LLM is used.
 
 ```sh
 npm ci

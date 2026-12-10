@@ -8,4 +8,8 @@ Offline UI verified in the native Electron app: scene displayed; palette and sli
 
 Public repository created: https://github.com/moh831-x/quiet-current-presage. All 11 offline tests pass, including a real-SDK protobuf serialization contract with a fake native session and no camera/network operation.
 
-Remaining: push the reviewed source; obtain an existing Presage developer key privately; receive specific participant consent for one up-to-two-minute camera session and public sharing of the 30-second scene-only video; verify real SDK operation and shutdown; review the recorded video; complete and publish the DEV post. Keep the post unpublished if live evidence is unavailable.
+The reviewed source is pushed to the public repository; default branch is codex/presage-quiet-current-20261210. The app was reopened after the shutdown fixes and again visibly showed Camera off / Practice. A specific camera-and-public-video consent question is pending. No answer or key has been supplied.
+
+Remaining: obtain an existing Presage developer key privately; receive specific participant consent for one up-to-two-minute camera session and public sharing of the 30-second scene-only video; verify real SDK operation and shutdown; review the recorded video; complete and publish the DEV post. Keep the post unpublished if live evidence is unavailable.
+
+The browser account-setup step hit repeated CUA timeouts while the user was browsing, so no Presage login or account creation was performed. The DEV draft exists locally at docs/DEV_DRAFT.md and has not been saved or published on DEV. No claim of live SDK success, recorded footage or contest submission has been made.
