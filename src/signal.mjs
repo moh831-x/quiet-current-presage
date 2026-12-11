@@ -67,6 +67,17 @@ export function displayState(snapshot) {
   if (snapshot.stopState === 'unconfirmed') return 'Camera shutdown could not be confirmed · close the app and check its camera indicator';
   if (snapshot.stopState === 'stopping') return 'Stopping the SDK · measurements cleared';
   if (snapshot.errorReason === 'startup_timeout') return `No SDK validation or decoded trace packets within ${Math.round((snapshot.startupTimeoutMs ?? 45_000) / 1000)} seconds · session stopped`;
+  const captureErrors = {
+    camera_denied: 'Camera access was denied · session stopped',
+    camera_missing: 'No browser camera was found · session stopped',
+    camera_busy: 'The browser could not open the camera · check other apps and permissions',
+    camera_constraints: 'The camera could not supply the requested video format',
+    camera_clock: 'Camera timestamps stopped increasing · session stopped',
+    camera_failed: 'Browser camera capture failed · session stopped',
+    camera_ended: 'The camera track ended · session stopped',
+    camera_delivery: 'Camera frame delivery failed · session stopped'
+  };
+  if (captureErrors[snapshot.errorReason] && !snapshot.errorCode) return captureErrors[snapshot.errorReason];
   if (snapshot.phase === 'error') return ({
     2: 'Presage authentication failed · check your developer key',
     3: 'SDK configuration was rejected · check the pinned setup',

@@ -7,23 +7,51 @@ import { RecordingWindow } from '../src/recording.mjs';
 import { inspectSetup } from '../src/setup.mjs';
 import { makePresageProvider } from './presage.mjs';
 import { writeRecordingBundle } from './export.mjs';
+import { CaptureLease } from '../src/capture-lease.mjs';
+import { permitsCamera, validCameraFrame } from '../src/frame.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pageURL = pathToFileURL(resolve(root, 'ui/index.html')).href;
 let win, controller, quitting = false, intentGeneration = 0;
 const recording = new RecordingWindow({ source: 'smartspectra-sdk' });
+const captureLeases = new Map();
 app.setName('Quiet Current');
 const validSender = event => !!win && event.sender === win.webContents && event.senderFrame?.url?.split('#')[0] === pageURL;
 const stopLive = () => { ++intentGeneration; return controller.stop(); };
+const activeCapture = () => controller?.mode === 'live' ? controller.provider?.captureLease : null;
+const ownCameraPage = (wc, url) => !!win && wc === win.webContents && url?.split('#')[0] === pageURL;
 
 app.whenReady().then(() => {
-  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
-  session.defaultSession.setPermissionCheckHandler(() => false);
+  session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => callback(permitsCamera({
+    ownPage: ownCameraPage(wc, details?.requestingUrl), activeLease: !!activeCapture()?.issued && !activeCapture()?.retired,
+    permission, mainFrame: details?.isMainFrame, mediaTypes: details?.mediaTypes || []
+  })));
+  session.defaultSession.setPermissionCheckHandler((wc, permission, _origin, details) => permitsCamera({
+    ownPage: ownCameraPage(wc, details?.requestingUrl), activeLease: !!activeCapture()?.issued && !activeCapture()?.retired,
+    permission, mainFrame: details?.isMainFrame, mediaType: details?.mediaType
+  }));
   win = new BrowserWindow({ width: 1280, height: 900, minWidth: 850, minHeight: 680,
     backgroundColor: '#f5f3eb', title: 'Quiet Current',
     webPreferences: { preload: resolve(root, 'desktop/preload.cjs'), contextIsolation: true,
       nodeIntegration: false, sandbox: true, devTools: false } });
-  controller = new LiveSession({ makeProvider: makePresageProvider,
+  controller = new LiveSession({ maxDurationMs: 115_000, makeProvider: async options => {
+    const lease = new CaptureLease({ id: randomUUID(),
+      requestStop: id => {
+        if (win && !win.isDestroyed()) win.webContents.send('quiet:capture-stop', id);
+        else lease.acknowledge({ released: true, tracksStopped: 0 });
+      },
+      // End the renderer context if track release cannot be acknowledged.
+      onUnresponsive: () => { if (win && !win.isDestroyed()) win.destroy(); }
+    });
+    captureLeases.set(lease.id, lease);
+    try {
+      const provider = await makePresageProvider(options, { stopCapture: async () => {
+        try { return await lease.stop(); } finally { captureLeases.delete(lease.id); }
+      } });
+      provider.captureLease = lease;
+      return provider;
+    } catch { captureLeases.delete(lease.id); throw new Error('sdk_provider_failed'); }
+  },
     emit: state => {
       const recordingInterrupted = recording.observe(state);
       if (win && !win.isDestroyed()) win.webContents.send('quiet:state', { ...state, recordingInterrupted });
@@ -51,9 +79,31 @@ app.whenReady().then(() => {
       if (!accepted) return { ok: false, reason: 'camera_denied' };
     }
     if (intent !== intentGeneration || !win || win.isDestroyed()) return { ok: false, reason: 'cancelled' };
-    return controller.start({ consent: true, apiKey: key });
+    const result = await controller.start({ consent: true, apiKey: key });
+    const lease = activeCapture();
+    if (result.ok && intent === intentGeneration && lease?.issue()) return { ok: true, captureLease: lease.id };
+    return result.ok ? { ok: false, reason: 'cancelled' } : result;
   });
   ipcMain.handle('quiet:stop', event => validSender(event) ? stopLive() : undefined);
+  ipcMain.handle('quiet:capture-valid', (event, id) => {
+    const lease = activeCapture();
+    return validSender(event) && typeof id === 'string' && !!lease
+      && lease.id === id && lease.issued && !lease.retired;
+  });
+  ipcMain.handle('quiet:frame', (event, packet) => {
+    if (!validSender(event) || activeCapture()?.id !== packet?.lease || !activeCapture()?.issued
+      || activeCapture()?.retired || !validCameraFrame(packet?.frame)) return false;
+    return controller.sendFrame(packet.frame);
+  });
+  ipcMain.handle('quiet:capture-stopped', (event, packet) => validSender(event)
+    ? captureLeases.get(packet?.lease)?.acknowledge(packet) === true : false);
+  ipcMain.handle('quiet:camera-failure', async (event, packet) => {
+    const reasons = ['camera_denied', 'camera_missing', 'camera_busy', 'camera_constraints', 'camera_clock',
+      'camera_failed', 'camera_ended', 'camera_delivery'];
+    if (validSender(event) && typeof packet?.lease === 'string' && activeCapture()?.id === packet.lease) {
+      await controller.stop('error', null, reasons.includes(packet.reason) ? packet.reason : 'camera_failed');
+    }
+  });
   ipcMain.handle('quiet:begin-recording', event => validSender(event)
     ? recording.begin(randomUUID(), controller.snapshot()) : { ok: false });
   ipcMain.handle('quiet:cancel-recording', async (event, id) => {

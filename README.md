@@ -6,7 +6,7 @@ New work started December 10, 2026 for the [Presage SmartSpectra SDK Challenge: 
 
 ## Run
 
-Node 22.12+ (24 recommended), macOS Apple Silicon, supported Linux or Windows. The native SDK 3.5.0 comes from official npm packages. It downloads its native runtimes; no LLM is used.
+Node 22.12+ (24 recommended), macOS Apple Silicon, supported Linux or Windows. The native SDK 3.5.0 comes from official npm packages with platform runtime packages. The app does not download a model; no LLM is used.
 
 ```sh
 npm ci
@@ -30,18 +30,20 @@ The desktop asks for macOS camera permission only after consent. Keep your shoul
 
 ## Genuine SDK integration
 
-`desktop/presage.mjs` creates the actual `SmartSpectraSDK` after consent, requests `CHEST_BREATHING` and `BREATHING_RATE`, disables telemetry and accumulated output, sets SDK logging to None, selects the real default camera, and decodes the `metrics` event with the official messages decoder. Only `breathing.upperTrace` enters the app's artistic normalization. The rate request supplies SDK stability; no rate or raw measurement is displayed.
+`desktop/presage.mjs` creates the actual `SmartSpectraSDK` after consent, requests `CHEST_BREATHING` and `BREATHING_RATE`, disables telemetry and accumulated output, and sets SDK logging to None. The sandboxed renderer owns a video-only browser camera stream. A track reader and offscreen canvas send at most one bounded RGBA frame at a time through local IPC to `useCustomInput()` / `sendFrame()`. Camera permission requires an issued session lease and the bundled main frame; audio and other permissions are denied. No camera preview is created.
 
-The scene uses a bounded 20-second/600-sample window, rejects unstable, stale, invalid and reordered samples, and pauses on non-OK validation. It never generates a substitute breathing signal in live mode. Practice is an explicit manual slider. Stop clears samples and stops/destroys the SDK; late callbacks are ignored. Closing, minimizing, hiding the app, leaving the view and the two-minute session limit also stop it.
+Camera timestamps are anchored to epoch microseconds once; real intervals and gaps are preserved, and duplicate or reversed source timestamps stop the session. Frames are closed after submission. The official messages decoder reads the SDK's `metrics` event. Only `breathing.upperTrace` enters the app's artistic normalization. The rate request supplies SDK stability; no rate or raw measurement is displayed.
 
-The app also shows bounded SDK stage and callback counts, without native hints or payloads. If neither validation updates nor decoded trace packets arrive within 45 seconds, it stops the session and reports a startup timeout. Native teardown is serialized before another session can start. While it is pending, the UI says Stopping camera; a teardown error stays unconfirmed and blocks restart rather than claiming shutdown succeeded.
+The scene uses a bounded 20-second/600-sample window, rejects unstable, stale, invalid and reordered samples, and pauses on non-OK validation. It never generates a substitute breathing signal in live mode. Practice is an explicit manual slider. Stop clears samples, ends browser camera tracks, waits for release acknowledgement and stops/destroys the SDK; late callbacks are ignored. Closing, minimizing, hiding the app and leaving the view also stop it. A 115-second session budget reserves shutdown margin within two minutes. If the capture page does not acknowledge release within 1.5 seconds, its window is destroyed. Native SDK teardown can take longer; an error remains unconfirmed and blocks restart.
+
+The app shows camera frames read, frames submitted, SDK stage and callback counts, without native hints or payloads. Submission is not proof that the SDK measured a person. If neither validation updates nor decoded trace packets arrive within 45 seconds, it stops the session and reports a startup timeout. Native teardown is serialized before another session can start. While it is pending, the UI says Stopping camera.
 
 ## Consent and data handling
 
 - Camera starts only after consent for each session; no capture at app launch.
 - On-device SDK measurements drive the artwork. Presage authentication and service requests still occur; the app is not described as anonymous or wholly offline.
 - `enableTelemetry: false` is explicit. Presage's optional session and readiness reporting defaults to on, so this app opts out. There are no app analytics and no optional LLM insights.
-- Camera images, raw traces and rates are not sent to the renderer, stored or logged by this app. Its bounded measurement buffer stays in main-process memory and is cleared on Stop. JS garbage collection and the native SDK govern actual memory reclamation.
+- Camera pixels originate in the sandboxed renderer and pass only to the local main-process SDK. They are not displayed, saved, logged or sent to app telemetry. Raw traces and rates stay in main-process memory; only the artistic control, counts and status return to the UI. The bounded measurement buffer is cleared on Stop. JS garbage collection and the native SDK govern actual memory reclamation.
 - The SDK uses authenticated services whose server records and retention Presage controls. Disabling telemetry does not disable authentication. See the vendor policy; no undocumented fixed retention period is claimed.
 - The API key stays in main-process/session memory after starting. It is cleared from the password field and is never intentionally saved or logged.
 - Record scene captures only the drawn canvas, live SDK status and accepted-sample counts for 30 seconds. It includes no camera picture, raw trace, rate or audio. Lost/unstable input stops the clip and marks its summary interrupted. Recorder failures discard the clip, release capture tracks and stop the camera session.
@@ -62,16 +64,16 @@ The checker rejects offline-test summaries, incomplete recordings and changed/tr
 
 ## Verification and evidence
 
-`npm test` runs 26 deterministic offline tests with synthetic sample objects and fake providers. Tests cover consent, stable/fresh input, quality holds, bounded retention, stop/error/timer cleanup, late callbacks, cancellation races, SDK privacy options, recording failures, startup silence, serialized shutdown and private export integrity. They are tests, not contest measurements.
+`npm test` runs 37 deterministic offline tests with synthetic sample objects and fake providers. Tests cover consent, camera leases, video-only capture, frame backpressure, timestamp gaps, late permission/frame results, track-release acknowledgement, stable/fresh input, bounded retention, cancellation, SDK privacy options, recording failures, startup silence, serialized shutdown and private export integrity. They are tests, not contest measurements.
 
-The first approved live attempt returned from SDK start but produced zero accepted samples and no observed validation updates. Stop was requested before its two-minute deadline and the old UI returned to Practice / Camera off. No clip was produced. Exact native capture duration and the physical camera indicator were not observed, so a successful measurement or hardware-release claim is not made. Read-only camera discovery found zero devices in the sandbox and two outside it; that does not establish why capture stalled. The diagnostic/watchdog update is offline-tested and still needs a separately approved live retry. The required video and DEV submission remain pending.
+Two approved attempts using the earlier native-camera path produced zero accepted samples. In the second, the SDK remained Starting with zero validation, decoded trace and frame callbacks. The 45-second silent-input watchdog stopped it; teardown completion was observed 83,512 ms after the Start intent, and the process then exited normally. That observation is not the exact native capture duration. Neither attempt produced a clip. Camera discovery and signing checks did not establish a cause; no signing settings were changed. The revised browser-frame path has offline coverage but has not yet had a live camera run. The required video and DEV submission remain pending; see [attempt notes](docs/LIVE_RUN_TEMPLATE.md).
 
 ## Sources and credit
 
 Created by Mohammed Hossain with OpenAI Codex assistance. MIT app source; the SmartSpectra SDK has its own upstream licensing and service terms. No November Presage entry is reused.
 
 - [SDK repository](https://github.com/Presage-Security/SmartSpectra)
-- [Node/Electron guide](https://smartspectra.presagetech.com/docs/nodejs)
+- [Node/Electron guide](https://presagetech.com/docs/smartspectra-sdk/nodejs)
 - [Metric configuration and availability](https://smartspectra.presagetech.com/docs/nodejs/metrics)
 - [Data types and stability](https://smartspectra.presagetech.com/docs/data-types)
 - [Telemetry and privacy](https://smartspectra.presagetech.com/docs/telemetry-and-privacy)

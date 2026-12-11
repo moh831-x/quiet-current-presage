@@ -21,7 +21,24 @@ export class LiveSession {
   }
   resetDiagnostics(attempted = false) {
     this.diagnostics = { attempted, processingStatus: null, processingEvents: 0, validationEvents: 0,
-      metricsPackets: 0, frameCallbacks: 0, framesPassed: 0 };
+      metricsPackets: 0, frameCallbacks: 0, framesPassed: 0, framesSubmitted: 0 };
+  }
+  async sendFrame(frame) {
+    const provider = this.provider, generation = this.generation;
+    if (this.mode !== 'live' || this.phase !== 'measuring' || !provider?.sendFrame) return false;
+    try {
+      const accepted = await provider.sendFrame(frame);
+      if (generation !== this.generation || provider !== this.provider) return false;
+      if (!accepted) { void this.stop('error', null, 'camera_delivery'); return false; }
+      this.diagnostics.framesSubmitted++;
+      return true;
+    } catch (error) {
+      if (generation === this.generation) {
+        const code = Number.isInteger(error?.code) && error.code >= 0 && error.code <= 15 ? error.code : 0;
+        void this.stop('error', code, 'camera_delivery');
+      }
+      return false;
+    }
   }
   snapshot() {
     const base = this.signal.snapshot(this.now());

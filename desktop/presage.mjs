@@ -1,9 +1,10 @@
 import { createRequire } from 'node:module';
+import { validCameraFrame } from '../src/frame.mjs';
 const require = createRequire(import.meta.url);
 
 // SDK is imported and constructed only after explicit session consent.
-export async function makePresageProvider(options, { load = require } = {}) {
-  const { SmartSpectraSDK, MetricType, CameraSelection, SmartSpectraLogLevel } = load('@smartspectra/node-sdk');
+export async function makePresageProvider(options, { load = require, stopCapture = async () => true } = {}) {
+  const { SmartSpectraSDK, MetricType, FrameTransform, PixelFormat, SmartSpectraLogLevel } = load('@smartspectra/node-sdk');
   const { decodeMetrics } = load('@smartspectra/node-sdk/messages');
   const sdk = new SmartSpectraSDK({ ...options, enableTelemetry: false, enableAccumulatedOutput: false,
     logLevel: SmartSpectraLogLevel.kNone,
@@ -30,11 +31,18 @@ export async function makePresageProvider(options, { load = require } = {}) {
       });
     },
     onError(callback) { sdk.on('error', code => callback(code)); },
-    start() { sdk.useCamera(CameraSelection.default, { width: 1280, height: 720, fps: 30 }); sdk.start(); },
+    start() { sdk.useCustomInput(FrameTransform.kNone); sdk.start(); },
+    sendFrame(frame) {
+      if (destroyed || !validCameraFrame(frame)) return false;
+      return sdk.sendFrame(frame.bytes, frame.width, frame.height, frame.width * 4, PixelFormat.kRGBA, frame.timestampUs) !== false;
+    },
     async stop() {
       if (destroyed) return;
       destroyed = true;
-      try { await sdk.stopAsync(); } finally { await sdk.destroy(); }
+      let released = false;
+      try { released = await stopCapture(); }
+      finally { try { await sdk.stopAsync(); } finally { await sdk.destroy(); } }
+      if (!released) throw new Error('capture_stop_unconfirmed');
     }
   };
 }

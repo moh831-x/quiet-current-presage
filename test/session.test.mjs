@@ -71,13 +71,14 @@ test('SDK adapter pins requested supported metrics, suppresses logging and never
   class SDK {
     constructor(options) { config = options; instance = this; }
     on(name, callback) { callbacks[name] = callback; }
-    useCamera(selection, options) { this.camera = [selection, options]; }
+    useCustomInput(transform) { this.transform = transform; }
+    sendFrame(...args) { this.frame = args; return true; }
     start() { this.started = true; }
     async stopAsync() { this.stopped = true; }
     async destroy() { this.destroyed = true; }
   }
   const fakeModule = { SmartSpectraSDK: SDK, MetricType: { CHEST_BREATHING: 1, BREATHING_RATE: 3 },
-    CameraSelection: { default: 'test-camera' }, SmartSpectraLogLevel: { kNone: 4 } };
+    FrameTransform: { kNone: 0 }, PixelFormat: { kRGBA: 1 }, SmartSpectraLogLevel: { kNone: 4 } };
   const provider = await makePresageProvider({ apiKey: 'test-only', enableTelemetry: true }, {
     load: name => name.endsWith('/messages') ? { decodeMetrics: value => value } : fakeModule });
   assert.equal(config.enableTelemetry, false); assert.equal(config.enableAccumulatedOutput, false);
@@ -89,7 +90,12 @@ test('SDK adapter pins requested supported metrics, suppresses logging and never
   callbacks.frameSentThrough(true, 123); assert.equal(frame, true);
   callbacks.metrics({ breathing: { upperTrace: [{ value: .1, stable: true, timestamp: 123 }] }, SECRET: 'not-forwarded' });
   assert.equal(received.length, 1); assert.equal(received[0].value, .1);
-  provider.start(); assert.equal(instance.started, true); assert.equal(instance.camera[0], 'test-camera');
+  provider.start(); assert.equal(instance.started, true); assert.equal(instance.transform, 0);
+  const frameData = { bytes: new Uint8Array(16), width: 2, height: 2, timestampUs: 1234 };
+  assert.equal(provider.sendFrame(frameData), true);
+  assert.deepEqual(instance.frame.slice(1), [2, 2, 8, 1, 1234]);
+  const lastFrame = instance.frame;
+  assert.equal(provider.sendFrame({ ...frameData, width: 9000 }), false); assert.equal(instance.frame, lastFrame);
   await provider.stop(); assert.equal(instance.stopped, true); assert.equal(instance.destroyed, true);
   received = null; callbacks.metrics({ breathing: { upperTrace: [{}] } }); assert.equal(received, null);
   callbacks.processingStatus(3); assert.equal(processing, -1);
@@ -146,4 +152,32 @@ test('shutdown failure stays unconfirmed and blocks another provider rather than
   assert.ok(session.snapshot().message.includes('could not be confirmed'));
   assert.equal((await session.start({ consent: true, apiKey: 'test-only' })).reason, 'stop_unconfirmed');
   assert.equal(creates, 1); assert.ok(!JSON.stringify(session.snapshot()).includes('private-shutdown-error'));
+});
+
+test('a late frame acknowledgement cannot count toward a stopped or replacement session', async () => {
+  const fake = new FakeProvider(); let resolveFrame;
+  fake.sendFrame = () => new Promise(resolve => { resolveFrame = resolve; });
+  const session = new LiveSession({ makeProvider: async () => fake, emit: () => {} });
+  await session.start({ consent: true, apiKey: 'test-only' });
+  const sending = session.sendFrame({ synthetic: true });
+  await session.stop();
+  await session.start({ consent: true, apiKey: 'test-only' });
+  resolveFrame(true);
+  assert.equal(await sending, false);
+  assert.equal(session.snapshot().diagnostics.framesSubmitted, 0);
+  await session.stop();
+});
+
+test('frame delivery failure returns before teardown waits for the renderer acknowledgement', async () => {
+  const fake = new FakeProvider(); let releaseCapture;
+  fake.sendFrame = () => { throw new Error('synthetic-private-frame-error'); };
+  fake.stop = () => new Promise(resolve => { releaseCapture = resolve; });
+  const session = new LiveSession({ makeProvider: async () => fake, emit: () => {} });
+  await session.start({ consent: true, apiKey: 'test-only' });
+  assert.equal(await session.sendFrame({ synthetic: true }), false);
+  assert.equal(session.snapshot().stopState, 'stopping');
+  assert.equal(session.snapshot().errorReason, 'camera_delivery');
+  assert.ok(!JSON.stringify(session.snapshot()).includes('private-frame-error'));
+  releaseCapture(); await session.teardown; await Promise.resolve();
+  assert.equal(session.snapshot().stopState, 'released');
 });
