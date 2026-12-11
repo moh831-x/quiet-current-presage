@@ -61,4 +61,21 @@ This run used the revised browser-owned video track and local SDK custom input. 
 | Final retained counters | 2,602 frames read, 2,602 submitted, 2,602 validation updates, 0 decoded trace packets |
 | Afterward | Native app quit; owning process exited code 0 |
 
-The observed SDK validation alternated between lighting and person-in-view guidance. Real frame delivery and validation are established; stable/fresh physiological trace input and successful authenticated measurement are not. The scene remained held, recording never became available, and no video, summary or upload was produced. The physical camera indicator was not independently observed. No fourth camera session has been authorized or performed.
+The observed SDK validation alternated between lighting and person-in-view guidance. Real frame delivery and validation are established; stable/fresh physiological trace input and successful authenticated measurement are not. The scene remained held, recording never became available, and no video, summary or upload was produced. The physical camera indicator was not independently observed.
+
+## Attempt 4: TooDark validation; measurement incomplete — December 11, 2026
+
+One further camera session of at most two minutes was explicitly approved. The existing Free plan showed approximately 50 included minutes before starting. The existing key was transferred privately through native Copy and the session password field; clipboard contents were replaced before starting. No key, raw camera frame or physiological payload was stored or logged.
+
+| Observation from UI Start intent | Actual result |
+| --- | --- |
+| 18,266 ms | SDK Running; 413 frames read/submitted and validation updates; Find more even light; 0 accepted samples |
+| 39,998 ms | 1,063 frames read/submitted and validation updates; same guidance; 0 decoded trace packets |
+| 57,319 ms | 1,583 frames read/submitted and validation updates; same guidance; 0 accepted samples |
+| 86,333 ms | 2,454 frames read/submitted and validation updates; same guidance; Record disabled |
+| 91,733 ms | Stop requested before the two-minute limit |
+| 92,487 ms | Camera off / Practice, sample display cleared; Record disabled |
+| Final retained counters | 2,624 frames read/submitted, 2,623 validation updates, 0 decoded trace packets |
+| Afterward | App quit; owning process exited code 0 |
+
+No accepted trace samples, recording, summary or upload were produced. UI timings are not exact hardware-active durations, and the physical camera indicator was not independently observed. A read-only check of the installed SDK's ValidationCode confirmed that the displayed lighting guidance maps to kTooDark (5). The app now says Camera view is too dark · add light in front of you. That wording change has not been camera-tested. Improve the physical lighting and framing before another separately approved session; no fifth session has been performed.

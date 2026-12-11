@@ -57,7 +57,7 @@ export class SignalWindow {
 export const VALIDATION = Object.freeze({
   0: 'Camera conditions accepted', 1: 'Bring one person into view', 2: 'More than one person — scene paused',
   3: 'Center yourself in the camera', 4: 'Adjust your distance from the camera',
-  5: 'Find more even light', 6: 'Reduce bright light on your face', 7: 'Include your shoulders and chest',
+  5: 'Camera view is too dark · add light in front of you', 6: 'Reduce bright light on your face', 7: 'Include your shoulders and chest',
   10: 'The camera is adjusting', 11: 'Camera frame rate is too low', 12: 'Movement detected — scene paused',
   13: 'Move a little farther from the camera', 14: 'Move a little closer to the camera',
   15: 'Lower the camera framing', 16: 'Raise the camera framing', 17: 'Face the camera'

@@ -4,7 +4,7 @@ published: false
 tags: devchallenge, presagechallenge, javascript
 ---
 
-*Work-in-progress entry for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09). The revised pipeline delivers real camera frames to the SDK, but three live attempts have produced no accepted trace samples. A successful authenticated measurement and live-signal demo video remain pending. This is not yet a complete submission.*
+*Work-in-progress entry for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09). The revised pipeline delivers real camera frames to the SDK, but four live attempts have produced no accepted trace samples. A successful authenticated measurement and live-signal demo video remain pending. This is not yet a complete submission.*
 
 ## What I Built
 
@@ -37,6 +37,8 @@ A local setup check reads package metadata without loading the SDK or starting a
 Two approved attempts with the previous native-camera path produced no accepted samples. During the second, the SDK stayed Starting with zero validation, decoded trace and frame callbacks. The 45-second watchdog stopped it. Their cause remains inconclusive; signing settings were not changed.
 
 The third approved session used browser-owned camera frames and reached SDK Running. Final counters showed 2,602 frames read/submitted and 2,602 validation updates, with zero decoded trace packets and zero accepted samples. The SDK alternated between Find more even light and Bring one person into view. The artwork correctly held its position and Record stayed disabled. Stop was requested 94,912 ms after Start intent, Camera off and a cleared sample display were observed at 95,392 ms, and the app process then exited normally. These UI timings do not measure exact hardware-active duration; the physical camera indicator was not independently observed. This establishes real frame delivery and validation, not a successful physiological measurement. No clip was made. Better camera conditions and another separately approved session are needed for the required live video.
+
+A fourth approved session delivered 2,624 frames and 2,623 validation updates, again with zero trace packets or accepted samples. The SDK continued reporting TooDark. Stop was requested at 91,733 ms after Start intent, Camera off was observed at 92,487 ms, and the process then exited normally. No clip was created. The app's lighting message now explicitly asks for light in front of the person; physical lighting and framing still need attention before another approved run. These counts are integration observations, not physiological measurements or a qualifying live demo.
 
 ## Prize Categories
 
