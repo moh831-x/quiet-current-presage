@@ -8,21 +8,30 @@ let recordingBusy = false, finishRecording = () => {};
 const names = { lagoon: ['01', 'Evening lagoon'], dawn: ['02', 'First light'], moon: ['03', 'Moon garden'] };
 const errors = { key_required: 'Add a Presage key for this session.', camera_denied: 'Camera access was denied. Practice remains available.',
   consent_required: 'Confirm camera consent first.', sdk_start_failed: 'The SDK could not start. Check your key, available credits and camera setup.',
-  cancelled: 'The session was cancelled.' };
+  cancelled: 'The session was cancelled.', stop_unconfirmed: 'Native shutdown is not confirmed. Close the app before starting another session.' };
+const sdkStages = ['Not initialized', 'Idle', 'Starting', 'Running', 'Stopping', 'Error'];
 function render(next) {
   state = next; scene.update(next);
   const live = next.mode === 'live', ready = live && next.phase === 'live';
-  $('camera-status').textContent = live ? 'Camera session active' : 'Camera off';
+  $('camera-status').textContent = next.stopState === 'stopping' ? 'Stopping camera'
+    : next.stopState === 'unconfirmed' ? 'Camera stop unconfirmed' : live ? 'Camera session active' : 'Camera off';
   $('mode-label').textContent = live ? 'Presage live session' : 'Practice · no camera signal';
   $('mode-label').classList.toggle('live', live);
   $('signal-dot').classList.toggle('live', ready);
   $('signal-message').textContent = next.message || 'Practice controls · camera off';
   $('sample-count').textContent = live ? String(next.sampleCount) : '—';
   $('source-label').textContent = live ? 'Presage chest trace' : 'Your slider';
+  const diagnostics = next.diagnostics;
+  $('sdk-stage-label').textContent = live ? 'SDK stage' : 'Last SDK stage';
+  $('sdk-stage').textContent = diagnostics?.processingStatus === null || !diagnostics ? 'Not reported'
+    : sdkStages[diagnostics.processingStatus] || 'Unknown status';
+  $('sdk-events').textContent = diagnostics?.attempted ? `${live ? 'This' : 'Last'} SDK attempt: ${diagnostics.validationEvents} validation updates · ${diagnostics.metricsPackets} decoded trace packets · ${diagnostics.frameCallbacks} frame callbacks`
+    : 'No SDK session has started.';
   $('input-title').textContent = live ? 'Live movement' : 'Practice tide';
   $('input-tag').textContent = live ? (ready ? 'Stable, fresh input' : 'Scene held') : 'Manual input';
   $('practice-tide').disabled = live;
   $('live-button').hidden = live;
+  $('live-button').disabled = ['stopping', 'unconfirmed'].includes(next.stopState);
   $('stop-button').hidden = !live;
   $('record-button').disabled = !ready || !bridge || recordingBusy;
   $('art-caption').textContent = live ? (ready ? 'The water is following the measured movement.' : next.message) : 'Move the practice tide to explore.';

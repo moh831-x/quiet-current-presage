@@ -34,6 +34,8 @@ The desktop asks for macOS camera permission only after consent. Keep your shoul
 
 The scene uses a bounded 20-second/600-sample window, rejects unstable, stale, invalid and reordered samples, and pauses on non-OK validation. It never generates a substitute breathing signal in live mode. Practice is an explicit manual slider. Stop clears samples and stops/destroys the SDK; late callbacks are ignored. Closing, minimizing, hiding the app, leaving the view and the two-minute session limit also stop it.
 
+The app also shows bounded SDK stage and callback counts, without native hints or payloads. If neither validation updates nor decoded trace packets arrive within 45 seconds, it stops the session and reports a startup timeout. Native teardown is serialized before another session can start. While it is pending, the UI says Stopping camera; a teardown error stays unconfirmed and blocks restart rather than claiming shutdown succeeded.
+
 ## Consent and data handling
 
 - Camera starts only after consent for each session; no capture at app launch.
@@ -60,9 +62,9 @@ The checker rejects offline-test summaries, incomplete recordings and changed/tr
 
 ## Verification and evidence
 
-`npm test` runs 22 deterministic offline tests with synthetic sample objects and fake providers. Tests cover consent, stable/fresh input, quality holds, bounded retention, stop/error/timer cleanup, late callbacks, cancellation races, SDK privacy options, recording failures and private export integrity. They are tests, not contest measurements.
+`npm test` runs 26 deterministic offline tests with synthetic sample objects and fake providers. Tests cover consent, stable/fresh input, quality holds, bounded retention, stop/error/timer cleanup, late callbacks, cancellation races, SDK privacy options, recording failures, startup silence, serialized shutdown and private export integrity. They are tests, not contest measurements.
 
-Real session results and recording remain pending. Nothing in the source asserts that a native SDK authentication or camera run has succeeded until it is observed.
+The first approved live attempt returned from SDK start but produced zero accepted samples and no observed validation updates. Stop was requested before its two-minute deadline and the old UI returned to Practice / Camera off. No clip was produced. Exact native capture duration and the physical camera indicator were not observed, so a successful measurement or hardware-release claim is not made. Read-only camera discovery found zero devices in the sandbox and two outside it; that does not establish why capture stalled. The diagnostic/watchdog update is offline-tested and still needs a separately approved live retry. The required video and DEV submission remain pending.
 
 ## Sources and credit
 

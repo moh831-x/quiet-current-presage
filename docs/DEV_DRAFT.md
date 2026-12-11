@@ -4,7 +4,7 @@ published: false
 tags: devchallenge, presagechallenge, javascript
 ---
 
-*Draft for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09). A real authenticated camera run and live-signal demo video are pending. This is not yet a complete submission.*
+*Draft for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09). The first live attempt produced no validation updates or accepted samples. A successful authenticated measurement and live-signal demo video remain pending. This is not yet a complete submission.*
 
 ## What I Built
 
@@ -30,9 +30,11 @@ The live gate requires accepted camera validation, stable samples, increasing ti
 
 Stop clears app measurements and destroys the SDK session. Closing, hiding, minimizing, leaving the view and a two-minute limit also stop it. Offline tests exercise cancellation races and ensure callbacks arriving after Stop cannot reopen the scene.
 
-All 22 offline tests pass, including the installed SDK's real protobuf codec, recording cancellation/error cleanup and video-summary integrity. Native Electron practice controls, setup guidance and the refusal to start without consent were checked. Actual camera performance, capture lifecycle and live video remain pending verification. Fake providers and synthetic protobuf fixtures do not establish that a person has been measured.
+All 26 offline tests pass, including the installed SDK's real protobuf codec, recording cancellation/error cleanup, startup timeout, serialized shutdown and video-summary integrity. Native Electron practice controls, setup guidance and the refusal to start without consent were checked. Actual camera performance, capture lifecycle and live video remain pending verification. Fake providers and synthetic protobuf fixtures do not establish that a person has been measured.
 
 A local setup check reads package metadata without loading the SDK or starting a session. The camera stops before export. A recording folder contains the scene-only WebM and a summary of measured elapsed intervals, accepted-sample counts and status, bound by a SHA-256 digest. Signal interruptions are retained as incomplete status. The summary contains no raw signal or identity and is not proof of a camera run; the actual live footage still needs review.
+
+The first approved live attempt returned from SDK start, but no validation update or accepted sample was observed. Stop was requested before the two-minute limit and the UI returned to practice; no clip was created. Camera discovery returned zero devices inside the sandbox and two outside it, which does not identify the capture failure. I added a 45-second input-startup timeout and status-only callback counters, but these are offline-tested improvements, not a successful live fix. Native capture duration and hardware-indicator shutdown were not measured in that attempt.
 
 ## Prize Categories
 

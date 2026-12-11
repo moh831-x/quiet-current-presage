@@ -64,6 +64,9 @@ export const VALIDATION = Object.freeze({
 });
 
 export function displayState(snapshot) {
+  if (snapshot.stopState === 'unconfirmed') return 'Camera shutdown could not be confirmed · close the app and check its camera indicator';
+  if (snapshot.stopState === 'stopping') return 'Stopping the SDK · measurements cleared';
+  if (snapshot.errorReason === 'startup_timeout') return `No SDK validation or decoded trace packets within ${Math.round((snapshot.startupTimeoutMs ?? 45_000) / 1000)} seconds · session stopped`;
   if (snapshot.phase === 'error') return ({
     2: 'Presage authentication failed · check your developer key',
     3: 'SDK configuration was rejected · check the pinned setup',

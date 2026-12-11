@@ -10,6 +10,14 @@ export async function makePresageProvider(options, { load = require } = {}) {
     requestedMetrics: [MetricType.CHEST_BREATHING, MetricType.BREATHING_RATE] });
   let destroyed = false;
   return {
+    onProcessing(callback) {
+      sdk.on('processingStatus', status => {
+        if (!destroyed) callback(Number.isInteger(status) && status >= 0 && status <= 5 ? status : -1);
+      });
+    },
+    onFrame(callback) {
+      sdk.on('frameSentThrough', sent => { if (!destroyed) callback(sent === true); });
+    },
     onValidation(callback) { sdk.on('validationStatus', code => callback(code)); },
     onMetrics(callback) {
       sdk.on('metrics', bytes => {
