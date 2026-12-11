@@ -22,7 +22,7 @@ node scripts/serve.mjs
 # Open http://127.0.0.1:8890
 ```
 
-For a live session, obtain your own developer key from https://physiology.presagetech.com, start the desktop app, select Use live breathing, review the consent dialog and enter the key in its password field. The key is kept in process memory for the session, not saved. Alternatively supply `PRESAGE_API_KEY` using your secret manager/process environment. Never commit or record a key or place it in command history. Do not upgrade to a paid plan automatically.
+For a live session, obtain your own developer key from https://physiology.presagetech.com/auth/login, start the desktop app, select Use live breathing, review the consent dialog and enter the key in its password field. The key is kept in process memory for the session, not saved. Alternatively supply `PRESAGE_API_KEY` using your secret manager/process environment. Never commit or record a key or place it in command history. Do not upgrade to a paid plan automatically.
 
 The setup dialog includes a button to open the developer portal. `npm run check-setup` reads package metadata and checks for the pinned native library file; it never imports the SDK, opens the camera, authenticates, downloads anything or prints a credential. A successful setup check establishes that the local dependencies are present. Camera operation, authentication and free-credit availability remain unchecked until a consented live session.
 

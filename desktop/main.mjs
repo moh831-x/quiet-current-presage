@@ -36,7 +36,7 @@ app.whenReady().then(() => {
     : { desktop: false });
   ipcMain.handle('quiet:open-portal', async event => {
     if (!validSender(event)) return { ok: false };
-    try { await shell.openExternal('https://physiology.presagetech.com'); return { ok: true }; }
+    try { await shell.openExternal('https://physiology.presagetech.com/auth/login'); return { ok: true }; }
     catch { return { ok: false }; }
   });
   ipcMain.handle('quiet:start', async (event, options) => {
