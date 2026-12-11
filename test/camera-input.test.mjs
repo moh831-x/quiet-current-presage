@@ -22,12 +22,13 @@ function fakeSource({ deferred = false, valid = true, accepts = true, deferredFr
     grant: () => resolveStream(stream), deliver: frame => resolveRead({ done: false, value: frame }), acceptFrame: () => resolveSubmission(accepts) };
 }
 
-test('camera timestamps anchor once, preserve gaps, and reject duplicate/reversed source time', () => {
+test('camera timestamps anchor once, preserve gaps, discard a repeated source time and reject invalid/reversed time', () => {
   const clock = new CameraClock(); const epoch = 1_796_900_000_000;
   assert.equal(clock.next(20, epoch), epoch * 1000);
   assert.equal(clock.next(33_353, epoch - 5000), epoch * 1000 + 33_333);
   assert.equal(clock.next(3_033_353, epoch), epoch * 1000 + 3_033_333);
-  assert.throws(() => clock.next(3_033_353)); assert.throws(() => clock.next(10));
+  assert.equal(clock.next(3_033_353), null); assert.throws(() => clock.next(10));
+  assert.throws(() => clock.next(undefined)); assert.throws(() => clock.next(-1));
 });
 
 test('an invalid or retired lease cannot open a browser camera', async () => {
@@ -54,7 +55,24 @@ test('offline camera input uses video only and retains a frame until its sole in
   assert.equal(h.frames[0].frame.timestampUs, 1_796_900_000_000_000);
   assert.ok(validCameraFrame(h.frames[0].frame));
   await h.camera.stop('synthetic-lease'); assert.equal(h.track.readyState, 'ended');
-  assert.ok(h.statuses.every(value => Object.keys(value).every(key => ['phase', 'framesRead'].includes(key))));
+  assert.ok(h.statuses.every(value => Object.keys(value).every(key => ['phase', 'framesRead', 'framesSkipped'].includes(key))));
+});
+
+test('offline frame pump discards bounded duplicate timestamps without retiming or submitting them, then stops persistent repeats', async () => {
+  const h = fakeSource(); await h.camera.start('synthetic-lease');
+  let closed = 0;
+  const deliver = async timestamp => { h.deliver({ timestamp, close: () => { closed++; } }); await tick(); };
+  await deliver(100);
+  for (let i = 0; i < 3; i++) await deliver(100);
+  assert.equal(h.frames.length, 1); assert.equal(h.camera.framesSkipped, 3); assert.equal(closed, 4);
+  assert.equal(h.failures.length, 0); assert.equal(h.track.readyState, 'live');
+  await deliver(3_000_100);
+  assert.equal(h.frames.length, 2);
+  assert.equal(h.frames[1].frame.timestampUs - h.frames[0].frame.timestampUs, 3_000_000);
+  for (let i = 0; i < 4; i++) await deliver(3_000_100);
+  assert.equal(h.frames.length, 2); assert.equal(closed, 9); assert.equal(h.camera.framesRead, 9);
+  assert.equal(h.camera.framesSkipped, 6); assert.equal(h.failures[0].reason, 'camera_clock');
+  assert.equal(h.track.readyState, 'ended'); await h.camera.stop('synthetic-lease');
 });
 
 test('offscreen pixel extraction creates bounded Uint8Array RGBA data compatible with main IPC validation', () => {

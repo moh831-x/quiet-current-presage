@@ -72,7 +72,7 @@ export function displayState(snapshot) {
     camera_missing: 'No browser camera was found · session stopped',
     camera_busy: 'The browser could not open the camera · check other apps and permissions',
     camera_constraints: 'The camera could not supply the requested video format',
-    camera_clock: 'Camera timestamps stopped increasing · session stopped',
+    camera_clock: 'Camera timestamps are invalid or not increasing · session stopped',
     camera_failed: 'Browser camera capture failed · session stopped',
     camera_ended: 'The camera track ended · session stopped',
     camera_delivery: 'Camera frame delivery failed · session stopped'

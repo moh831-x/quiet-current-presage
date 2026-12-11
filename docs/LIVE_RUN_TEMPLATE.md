@@ -78,4 +78,20 @@ One further camera session of at most two minutes was explicitly approved. The e
 | Final retained counters | 2,624 frames read/submitted, 2,623 validation updates, 0 decoded trace packets |
 | Afterward | App quit; owning process exited code 0 |
 
-No accepted trace samples, recording, summary or upload were produced. UI timings are not exact hardware-active durations, and the physical camera indicator was not independently observed. A read-only check of the installed SDK's ValidationCode confirmed that the displayed lighting guidance maps to kTooDark (5). The app now says Camera view is too dark · add light in front of you. That wording change has not been camera-tested. Improve the physical lighting and framing before another separately approved session; no fifth session has been performed.
+No accepted trace samples, recording, summary or upload were produced. UI timings are not exact hardware-active durations, and the physical camera indicator was not independently observed. A read-only check of the installed SDK's ValidationCode confirmed that the displayed lighting guidance maps to kTooDark (5). The lighting message was changed afterward to Camera view is too dark · add light in front of you.
+
+## Attempt 5: automatic timestamp stop; measurement incomplete — December 11, 2026
+
+The participant stated ready after being asked to approve one two-minute session with improved front lighting. Existing Free credits were confirmed at approximately 50 included minutes. The existing key was copied privately into the session password field and the clipboard replaced before Start. No paid upgrade, optional AI request or camera recording was performed.
+
+| Observation from UI Start intent | Actual result |
+| --- | --- |
+| 1,818 ms | Opening camera; counters 0 |
+| 16,992 ms | SDK Running; TooDark guidance; 377 frames read/submitted and validation updates, 0 accepted samples |
+| 40,531 ms | Camera off / Practice; Camera timestamps stopped increasing · session stopped; sample display cleared, Record disabled |
+| Final retained counters | 452 frames read/submitted, 447 validation updates, 0 decoded trace packets |
+| Afterward | Window closed; remaining windowless test process terminated with SIGTERM; execution session exited code 0 |
+
+The automatic stop time is not known exactly; 40,531 ms is the first observation of stopped state. Physical-indicator state was not independently observed. The old guard covered invalid, reversed and duplicate timestamps, so the specific clock condition is inconclusive. No raw timestamps were logged or reconstructed. No accepted physiological samples, video, summary or upload were produced.
+
+After this run, the frame pump was changed to discard and count up to three consecutive duplicate source timestamps, preserving real gaps and never inventing replacement timestamps. Invalid or reversed time and a fourth consecutive duplicate still stop capture. The new regression test is offline evidence only. No sixth camera session has been authorized or performed.

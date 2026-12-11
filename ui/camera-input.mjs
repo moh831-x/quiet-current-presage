@@ -1,13 +1,17 @@
 // One source per explicit session. No preview element, audio, storage or logging.
 // Frame capture stays in this sandboxed renderer; pixels go only to the local SDK.
 export class CameraClock {
-  constructor() { this.offset = null; this.lastRaw = null; }
+  constructor() { this.offset = null; this.lastRaw = null; this.duplicates = 0; }
   next(raw, nowMs = Date.now()) {
-    if (!Number.isSafeInteger(raw) || raw < 0 || (this.lastRaw !== null && raw <= this.lastRaw)) throw new Error('camera_clock');
+    if (!Number.isSafeInteger(raw) || raw < 0 || (this.lastRaw !== null && raw < this.lastRaw)) throw new Error('camera_clock');
+    if (raw === this.lastRaw) {
+      if (++this.duplicates > 3) throw new Error('camera_clock');
+      return null; // Discard a repeated source time; never ratchet it forward.
+    }
     if (this.offset === null) this.offset = nowMs * 1000 - raw;
     const timestamp = raw + this.offset;
     if (!Number.isSafeInteger(timestamp) || timestamp <= 0) throw new Error('camera_clock');
-    this.lastRaw = raw;
+    this.lastRaw = raw; this.duplicates = 0;
     return timestamp; // Preserve actual intervals and gaps; never synthesize timing.
   }
 }
@@ -48,15 +52,15 @@ export class CameraInput {
     makeReader = track => new MediaStreamTrackProcessor({ track, maxBufferSize: 1 }).readable.getReader(),
     readPixels = makePixelReader(), now = Date.now }) {
     Object.assign(this, { validate, sendFrame, reportFailure, onStatus, getStream, makeReader, readPixels, now });
-    this.active = null; this.retired = new Set(); this.phase = 'off'; this.framesRead = 0;
+    this.active = null; this.retired = new Set(); this.phase = 'off'; this.framesRead = 0; this.framesSkipped = 0;
   }
   status(phase, run) {
-    this.phase = phase; this.framesRead = run?.framesRead || 0;
-    this.onStatus({ phase, framesRead: this.framesRead });
+    this.phase = phase; this.framesRead = run?.framesRead || 0; this.framesSkipped = run?.framesSkipped || 0;
+    this.onStatus({ phase, framesRead: this.framesRead, framesSkipped: this.framesSkipped });
   }
   async start(lease) {
     if (typeof lease !== 'string' || !lease || this.retired.has(lease) || this.active) return false;
-    const run = { lease, cancelled: false, framesRead: 0, clock: new CameraClock() };
+    const run = { lease, cancelled: false, framesRead: 0, framesSkipped: 0, clock: new CameraClock() };
     this.active = run; this.status('opening', run);
     try {
       if (!(await this.validate(lease)) || run.cancelled || this.retired.has(lease)) {
@@ -96,9 +100,13 @@ export class CameraInput {
         if (!frame) continue;
         try {
           if (run.cancelled) break;
-          const pixels = this.readPixels(frame);
+          run.framesRead++;
           const timestampUs = run.clock.next(frame.timestamp, this.now());
-          run.framesRead++; this.status('capturing', run);
+          if (timestampUs === null) {
+            run.framesSkipped++; this.status('capturing', run); continue;
+          }
+          const pixels = this.readPixels(frame);
+          this.status('capturing', run);
           // One frame in flight bounds memory and supplies real backpressure.
           const accepted = await this.sendFrame(run.lease, { ...pixels, timestampUs });
           if (!accepted && !run.cancelled) { this.fail(run, 'camera_delivery'); break; }

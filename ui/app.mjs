@@ -32,7 +32,7 @@ function render(next) {
   $('sdk-stage-label').textContent = live ? 'SDK stage' : 'Last SDK stage';
   $('sdk-stage').textContent = diagnostics?.processingStatus === null || !diagnostics ? 'Not reported'
     : sdkStages[diagnostics.processingStatus] || 'Unknown status';
-  $('sdk-events').textContent = diagnostics?.attempted ? `${live ? 'This' : 'Last'} SDK attempt: ${cameraInput?.framesRead || 0} camera frames read · ${diagnostics.framesSubmitted || 0} frames submitted · ${diagnostics.validationEvents} validation updates · ${diagnostics.metricsPackets} decoded trace packets`
+  $('sdk-events').textContent = diagnostics?.attempted ? `${live ? 'This' : 'Last'} SDK attempt: ${cameraInput?.framesRead || 0} camera frames read · ${cameraInput?.framesSkipped || 0} repeated-timestamp frames discarded · ${diagnostics.framesSubmitted || 0} frames submitted · ${diagnostics.validationEvents} validation updates · ${diagnostics.metricsPackets} decoded trace packets`
     : 'No SDK session has started.';
   $('input-title').textContent = live ? 'Live movement' : 'Practice tide';
   $('input-tag').textContent = live ? (ready ? 'Stable, fresh input' : 'Scene held') : 'Manual input';
