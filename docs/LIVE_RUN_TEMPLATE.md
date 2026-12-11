@@ -17,9 +17,9 @@ This is a blank observation template, not contest evidence. Populate it only fro
 | Video contains artwork/status only; no face, raw trace, rate, key or audio | Pending video review |
 | Participant approved public derived-artwork video | Approved for 30-second artwork-only DEV/GitHub video; consent retained privately |
 | Public video URL | Pending approval and upload |
-| DEV submission URL | Pending publication |
+| DEV article | Existing public work-in-progress article; required live video still pending |
 
-`npm test` results belong to offline verification, not this table. A summary hash detects file changes; it cannot prove camera provenance or participant consent. Keep the DEV post unpublished until the required real footage and observations are complete.
+`npm test` results belong to offline verification, not this table. A summary hash detects file changes; it cannot prove camera provenance or participant consent. The existing public DEV article explicitly marks its required real footage as pending; it is not a complete entry.
 
 ## Attempt 1: unsuccessful
 
@@ -40,4 +40,25 @@ Observed elapsed times are relative to the UI Start intent, not measured camera-
 
 No video, summary or upload was created. Hardware-indicator state and exact native capture duration were not observed. A successful measurement is not established. Signing checks did not prove a cause and no signing/security settings were changed.
 
-The new browser-frame capture pipeline has only offline test coverage so far. No third camera session has been performed. Keep the successful-run table pending until a real run succeeds.
+This attempt preceded the browser-frame capture pipeline. Keep the successful-run table pending until a real measurement and recording succeed.
+
+## Attempt 3: frame delivery confirmed; measurement incomplete — December 11, 2026
+
+One additional session of at most two minutes was explicitly approved. The account UI showed Free with approximately 50 included minutes before starting. The existing key was transferred through native Copy and the app's password field without reading or logging it; the clipboard was replaced with harmless text before starting. No paid upgrade or optional AI request was made.
+
+This run used the revised browser-owned video track and local SDK custom input. Observations below are relative to the UI Start intent, not exact hardware-active durations.
+
+| Observation | Actual result |
+| --- | --- |
+| 6,831 ms | Camera session active; SDK Starting; 0 frames read/submitted and 0 validation/trace callbacks |
+| 25,645 ms | SDK Running; 542 camera frames read, 541 submitted, 541 validation updates, 0 decoded trace packets |
+| 29,800 ms | Find more even light; 668 frames read/submitted, 668 validation updates, 0 accepted samples |
+| 47,305 ms | Bring one person into view; 1,171 frames read/submitted and validation updates; 0 accepted samples |
+| 69,106 ms | Find more even light; 1,820 frames read, 1,819 submitted and validation updates; 0 decoded trace packets |
+| 85,669 ms | Find more even light; 2,319 frames read/submitted, 2,318 validation updates; 0 accepted samples |
+| 94,912 ms | Stop requested; no time remained for a valid 30-second recording |
+| 95,392 ms | Practice / Camera off, accepted-sample display cleared, Record disabled |
+| Final retained counters | 2,602 frames read, 2,602 submitted, 2,602 validation updates, 0 decoded trace packets |
+| Afterward | Native app quit; owning process exited code 0 |
+
+The observed SDK validation alternated between lighting and person-in-view guidance. Real frame delivery and validation are established; stable/fresh physiological trace input and successful authenticated measurement are not. The scene remained held, recording never became available, and no video, summary or upload was produced. The physical camera indicator was not independently observed. No fourth camera session has been authorized or performed.

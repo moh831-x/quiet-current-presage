@@ -4,7 +4,7 @@ published: false
 tags: devchallenge, presagechallenge, javascript
 ---
 
-*Work-in-progress entry for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09). Two live attempts produced no accepted samples. A successful authenticated measurement and live-signal demo video remain pending. This is not yet a complete submission.*
+*Work-in-progress entry for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09). The revised pipeline delivers real camera frames to the SDK, but three live attempts have produced no accepted trace samples. A successful authenticated measurement and live-signal demo video remain pending. This is not yet a complete submission.*
 
 ## What I Built
 
@@ -30,11 +30,13 @@ The live gate requires accepted camera validation, stable samples, increasing ti
 
 Stop clears app measurements, ends camera tracks, waits for release acknowledgement and destroys the SDK session. Closing, hiding, minimizing and leaving the view also stop it. The 115-second budget reserves a shutdown margin within two minutes; an unresponsive capture window is closed after a 1.5-second acknowledgement timeout. Native teardown failures remain unconfirmed and block restart. Offline tests exercise cancellation races and ensure callbacks arriving after Stop cannot reopen the scene.
 
-All 37 offline tests pass, including the installed SDK's real protobuf codec, camera lease and permission guards, frame backpressure, late permission results, timestamp gaps, release acknowledgement, recording cleanup, startup timeout, serialized shutdown and video-summary integrity. Native Electron practice controls and the refusal to start without consent were checked. The revised capture path still needs live verification. Fake providers and synthetic protobuf fixtures do not establish that a person has been measured.
+All 37 offline tests pass, including the installed SDK's real protobuf codec, camera lease and permission guards, frame backpressure, late permission results, timestamp gaps, release acknowledgement, recording cleanup, startup timeout, serialized shutdown and video-summary integrity. Native Electron practice controls and the refusal to start without consent were checked. These tests are separate from the actual frame-delivery run below. Fake providers and synthetic protobuf fixtures do not establish that a person has been measured.
 
 A local setup check reads package metadata without loading the SDK or starting a session. The camera stops before export. A recording folder contains the scene-only WebM and a summary of measured elapsed intervals, accepted-sample counts and status, bound by a SHA-256 digest. Signal interruptions are retained as incomplete status. The summary contains no raw signal or identity and is not proof of a camera run; the actual live footage still needs review.
 
-Two approved attempts with the previous native-camera path produced no accepted samples. During the second, the SDK stayed Starting with zero validation, decoded trace and frame callbacks. The 45-second watchdog stopped it; teardown completion was observed 83,512 ms after Start intent and the app process then exited normally. This is not an exact capture-duration measurement. No clip was made. The cause remains inconclusive; signing settings were not changed. I replaced native camera ownership with browser frames passed to the local SDK, but offline tests do not establish a successful live fix.
+Two approved attempts with the previous native-camera path produced no accepted samples. During the second, the SDK stayed Starting with zero validation, decoded trace and frame callbacks. The 45-second watchdog stopped it. Their cause remains inconclusive; signing settings were not changed.
+
+The third approved session used browser-owned camera frames and reached SDK Running. Final counters showed 2,602 frames read/submitted and 2,602 validation updates, with zero decoded trace packets and zero accepted samples. The SDK alternated between Find more even light and Bring one person into view. The artwork correctly held its position and Record stayed disabled. Stop was requested 94,912 ms after Start intent, Camera off and a cleared sample display were observed at 95,392 ms, and the app process then exited normally. These UI timings do not measure exact hardware-active duration; the physical camera indicator was not independently observed. This establishes real frame delivery and validation, not a successful physiological measurement. No clip was made. Better camera conditions and another separately approved session are needed for the required live video.
 
 ## Prize Categories
 
